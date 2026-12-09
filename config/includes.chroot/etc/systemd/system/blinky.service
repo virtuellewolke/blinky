@@ -1,0 +1,10 @@
+[Unit]
+Description=Disk LED Show
+After=local-fs.target
+
+[Service]
+ExecStart=/usr/local/bin/blinky.sh
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

@@ -12,7 +12,7 @@ docker run --rm --privileged -e DEBIAN_FRONTEND=noninteractive \
     --debian-installer none \
     --bootappend-live "boot=live components toram quiet loglevel=3 consoleblank=0"
   cp -r /usr/share/live/build/bootloaders config/
-  sed -i "s/^timeout .*/timeout 1/I" config/bootloaders/*/*.cfg
+  find config/bootloaders -type f -name "*.cfg" -exec sed -i "s/^timeout .*/timeout 1/I" {} +
   CFG=config/bootloaders/grub-pc/config.cfg
   sed -i "/set timeout/d;/set default/d" $CFG
   printf "set default=0\nset timeout=0\n" >> $CFG

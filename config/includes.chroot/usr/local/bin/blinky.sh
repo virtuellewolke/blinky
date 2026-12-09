@@ -1,6 +1,6 @@
 #!/bin/bash
 # BLINKY: random, realistic reads on all disks (read-only)
-# Display on tty1: disks, network interfaces, live activity
+# Display on tty1: disks, network interfaces, live activity of disks and NICs
 E=$'\e'
 RUN=/run/blinky; mkdir -p $RUN; rm -f $RUN/err.*
 at()   { printf '%s[%d;%dH' "$E" "$1" "$2"; }
@@ -12,8 +12,8 @@ get_nics()  { local n; for n in /sys/class/net/*; do [ -e "$n/device" ] && echo 
 read -r ROWS COLS < <(stty size 2>/dev/null); [ -z "$COLS" ] && COLS=80
 printf '%s[?25l' "$E"
 trap 'kill $(jobs -p) 2>/dev/null; printf "%s[?25h%s[0m" "$E" "$E"' EXIT
-declare -A PID LAST
-declare -a A
+declare -A PID LAST LTX LRX
+declare -a A NA NC
 
 # One worker per disk: bursts of random reads with random pauses in between
 worker() {
@@ -87,11 +87,18 @@ draw_nics() {
   done
 }
 
+box() {  # box <Text> <Farbcode>
+  local name=" $1 " w
+  w=$(( ${#name} + 1 ))
+  (( BC + w > COLS )) && { BR=$((BR+2)); BC=7; }
+  at $BR $BC; printf '%s[%sm%s%s[0m' "$E" "$2" "$name" "$E"
+  BC=$((BC+w))
+}
+
 draw_live() {
-  local i n s act=0 total=0 col=2 row=$((LIVE+3)) name w
-  if (( ${#D[@]} == 0 )); then
-    at $((LIVE+1)) 1; printf '%s[K no disks found - still looking ...' "$E"; return
-  fi
+  local i n s act=0 total=0 tx rx c nact=0 ttx=0 trx=0
+
+  # Disks: real reads since last tick?
   for i in "${!D[@]}"; do
     n=${D[i]##*/}
     read -r _ _ s _ < /sys/block/$n/stat 2>/dev/null || s=0
@@ -102,19 +109,54 @@ draw_live() {
     fi
     LAST[$n]=$s
   done
-  at $((LIVE+1)) 1
-  printf '%s[K Active: %s[1;32m%d/%d%s[0m   Read: %d MB/s' \
-    "$E" "$E" "$act" "${#D[@]}" "$E" $(( total * 512 * 10 / 1048576 ))
-  for i in "${!D[@]}"; do
-    name=" ${D[i]##*/} "; w=$(( ${#name} + 1 ))
-    (( col + w > COLS )) && { row=$((row+2)); col=2; }
-    at $row $col
-    if   (( A[i] == 1 ));                then printf '%s[30;42m%s%s[0m' "$E" "$name" "$E"
-    elif [ -e $RUN/err.${D[i]##*/} ];     then printf '%s[37;41m%s%s[0m' "$E" "$name" "$E"
-    else                                      printf '%s[37;44m%s%s[0m' "$E" "$name" "$E"
+
+  # NICs: packets sent/received since last tick?
+  for i in "${!N[@]}"; do
+    n=${N[i]}
+    read -r tx < /sys/class/net/$n/statistics/tx_packets 2>/dev/null || tx=0
+    read -r rx < /sys/class/net/$n/statistics/rx_packets 2>/dev/null || rx=0
+    read -r c  < /sys/class/net/$n/carrier 2>/dev/null || c=0
+    if (( tx > ${LTX[$n]:-$tx} || rx > ${LRX[$n]:-$rx} )); then
+      NA[i]=1; nact=$((nact+1))
+      ttx=$(( ttx + tx - ${LTX[$n]:-$tx} )); trx=$(( trx + rx - ${LRX[$n]:-$rx} ))
+    else
+      NA[i]=0
     fi
-    col=$((col+w))
+    NC[i]=$c; LTX[$n]=$tx; LRX[$n]=$rx
   done
+
+  at $((LIVE+1)) 1
+  if (( ${#D[@]} )); then
+    printf '%s[K Disks:   %s[1;32m%d/%d active%s[0m   Read: %d MB/s' \
+      "$E" "$E" "$act" "${#D[@]}" "$E" $(( total * 512 * 10 / 1048576 ))
+  else
+    printf '%s[K Disks:   none found - still looking ...' "$E"
+  fi
+  at $((LIVE+2)) 1
+  printf '%s[K NICs:    %s[1;32m%d/%d active%s[0m   TX: %d pkt/s   RX: %d pkt/s' \
+    "$E" "$E" "$nact" "${#N[@]}" "$E" $(( ttx * 10 )) $(( trx * 10 ))
+
+  BR=$((LIVE+4)); BC=7
+  at $BR 2; printf '%s[1mHDD%s[0m' "$E" "$E"
+  for i in "${!D[@]}"; do
+    if   (( A[i] == 1 ));             then box "${D[i]##*/}" "30;42"
+    elif [ -e $RUN/err.${D[i]##*/} ]; then box "${D[i]##*/}" "37;41"
+    else                                   box "${D[i]##*/}" "37;44"
+    fi
+  done
+
+  BR=$((BR+2)); BC=7
+  at $BR 2; printf '%s[1mNET%s[0m' "$E" "$E"
+  for i in "${!N[@]}"; do
+    if   (( NA[i] == 1 ));   then box "${N[i]}" "30;42"
+    elif [[ ${NC[i]} != 1 ]]; then box "${N[i]}" "37;41"
+    else                          box "${N[i]}" "37;44"
+    fi
+  done
+
+  at $((BR+2)) 2
+  printf '%s[30;42m green %s[0m active   %s[37;44m blue %s[0m idle   %s[37;41m red %s[0m error / no link%s[K' \
+    "$E" "$E" "$E" "$E" "$E" "$E" "$E"
 }
 
 OLD=""; T=0; D=(); N=()

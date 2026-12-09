@@ -1,9 +1,15 @@
 [Unit]
 Description=Disk LED Show
-After=local-fs.target
+After=systemd-user-sessions.service
 
 [Service]
 ExecStart=/usr/local/bin/blinky.sh
+StandardInput=tty
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
 Restart=always
 
 [Install]

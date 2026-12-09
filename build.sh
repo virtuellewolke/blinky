@@ -10,7 +10,7 @@ docker run --rm --privileged -e DEBIAN_FRONTEND=noninteractive \
   lb config --distribution trixie \
     --archive-areas "main non-free-firmware" \
     --debian-installer none \
-    --bootappend-live "boot=live components toram quiet"
+    --bootappend-live "boot=live components toram quiet loglevel=3 consoleblank=0"
   cp -r /usr/share/live/build/bootloaders config/
   sed -i "s/^timeout .*/timeout 1/I" config/bootloaders/*/*.cfg
   CFG=config/bootloaders/grub-pc/config.cfg

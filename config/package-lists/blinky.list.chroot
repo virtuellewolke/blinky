@@ -1,5 +1,6 @@
 ledmon
 util-linux
+ethtool
 firmware-linux-nonfree
 firmware-bnx2
 firmware-bnx2x

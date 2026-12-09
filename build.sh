@@ -11,7 +11,7 @@ docker run --rm --privileged -e DEBIAN_FRONTEND=noninteractive \
   lb config --distribution trixie \
     --archive-areas "main non-free-firmware" \
     --debian-installer none \
-    --bootappend-live "boot=live components toram quiet loglevel=3 consoleblank=0 ixgbe.allow_unsupported_sfp=1"
+    --bootappend-live "boot=live components toram quiet loglevel=3 systemd.show_status=false rd.udev.log_level=3 consoleblank=0 ixgbe.allow_unsupported_sfp=1"
   cp -r /usr/share/live/build/bootloaders config/
   find config/bootloaders -type f -name "*.cfg" -exec sed -i "s/^timeout .*/timeout 1/I" {} +
   CFG=config/bootloaders/grub-pc/config.cfg

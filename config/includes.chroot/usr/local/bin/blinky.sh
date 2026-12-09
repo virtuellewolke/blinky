@@ -35,7 +35,7 @@ worker() {
 
 draw_header() {
   printf '%s[0m%s[2J' "$E" "$E"
-  at 1 1; printf '%s[1;36m BLINKY  |  %s  |  %d disks found%s[0m' "$E" "$(hostname)" "${#D[@]}" "$E"
+  at 1 1; printf '%s[1;36m BLINKY  |  %s  |  %d disk(s) found%s[0m' "$E" "$(hostname)" "${#D[@]}" "$E"
   at 3 1; printf '%s[1m %-3s %-10s %8s %-5s %-26s %s%s[0m' "$E" "#" "Device" "Size" "Bus" "Model" "Serial" "$E"
   local i
   for i in "${!D[@]}"; do
@@ -84,7 +84,7 @@ while true; do
         worker "$d" & PID[$d]=$!
       fi
     done
-    if (( ${#D[@]} > 0 )) && { [[ "${D[*]}" != "$OLD" ]] || (( T % 600 == 0 )); }; then
+    if (( ${#D[@]} > 0 )) && { [[ "${D[*]}" != "$OLD" ]] || (( T % 600 == 0 || T == 60 )); }; then
       draw_header; OLD="${D[*]}"
     fi
   fi

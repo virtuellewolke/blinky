@@ -1,0 +1,10 @@
+[Unit]
+Description=Activity LEDs on all NICs
+After=nics-up.service
+
+[Service]
+ExecStart=/usr/local/bin/nic-blink.py
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

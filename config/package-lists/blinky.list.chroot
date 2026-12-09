@@ -1,6 +1,7 @@
 ledmon
 util-linux
 ethtool
+python3
 firmware-linux-nonfree
 firmware-bnx2
 firmware-bnx2x

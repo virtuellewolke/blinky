@@ -1,2 +1,7 @@
 ledmon
 util-linux
+firmware-linux-nonfree
+firmware-bnx2
+firmware-bnx2x
+firmware-qlogic
+firmware-realtek

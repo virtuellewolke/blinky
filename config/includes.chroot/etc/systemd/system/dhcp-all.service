@@ -1,0 +1,11 @@
+[Unit]
+Description=DHCP on all network interfaces
+Before=network.target
+Wants=network.target
+
+[Service]
+ExecStart=/usr/sbin/dhcpcd -B
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

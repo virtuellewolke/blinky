@@ -1,0 +1,10 @@
+[Unit]
+Description=Bring up all network interfaces
+After=systemd-udevd.service
+
+[Service]
+ExecStart=/usr/local/bin/nics-up.sh
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

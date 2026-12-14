@@ -2,6 +2,7 @@
 # Builds the BLINKY live ISO in a Debian trixie container (requires Docker, run as root)
 set -e
 cd "$(dirname "$0")"
+command -v docker >/dev/null || { echo "Docker not found: apt install -y docker.io"; exit 1; }
 
 docker run --rm --privileged -e DEBIAN_FRONTEND=noninteractive \
   -v "$PWD":/build -w /build debian:trixie bash -c '
@@ -19,4 +20,5 @@ docker run --rm --privileged -e DEBIAN_FRONTEND=noninteractive \
   printf "set default=0\nset timeout=0\n" >> $CFG
   lb build
 '
-ls -lh *.iso
+mv -f live-image-amd64.hybrid.iso blinky.iso
+ls -lh blinky.iso
